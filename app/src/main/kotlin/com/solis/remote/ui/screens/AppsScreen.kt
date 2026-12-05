@@ -62,7 +62,11 @@ fun AppsScreen(vm: MainViewModel) {
         items(vm.shortcutsFor(device), key = { it.id }) { app ->
             AppRow(
                 app = app,
-                subtitle = if (app.builtIn) "Opens via ${app.link.removePrefix("https://")}" else app.expectedPackage.orEmpty(),
+                subtitle = when {
+                    app.link.startsWith("market://launch?id=") -> "Opens app ${app.link.substringAfter("id=")}"
+                    app.builtIn -> "Opens via ${app.link.removePrefix("https://")}"
+                    else -> app.expectedPackage.orEmpty()
+                },
                 onLaunch = { vm.launch(app) },
                 trailing = app.expectedPackage?.takeIf { !app.builtIn }?.let { pkg ->
                     @Composable {

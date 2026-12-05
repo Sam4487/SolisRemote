@@ -184,6 +184,9 @@ class ProtocolEncodingTest {
         assertEquals("market://launch?id=com.example.app", AppLinks.launchLinkForPackage("com.example.app"))
         assertTrue(AppLinks.isValidPackage("com.airtel.xstream"))
         assertFalse(AppLinks.isValidPackage("not a package"))
+        val hotstar = AppLinks.builtIns.single { it.title == "JioHotstar" }
+        assertEquals("market://launch?id=in.startv.hotstar", hotstar.link)
+        assertEquals(listOf("YouTube", "Netflix", "Prime Video", "JioHotstar"), AppLinks.builtIns.map { it.title })
         val payload = ProtoMessage.parse(RemoteMessages.voicePayload(42, ByteArray(10))).message(31)!!
         assertEquals(42, payload.int(1))
     }

@@ -92,5 +92,8 @@ object AppLinks {
         AppShortcut("yt", "YouTube", "https://www.youtube.com", expectedPackage = "youtube", builtIn = true),
         AppShortcut("nf", "Netflix", "https://www.netflix.com/title", expectedPackage = "netflix", builtIn = true),
         AppShortcut("pv", "Prime Video", "https://app.primevideo.com", expectedPackage = "amazon", builtIn = true),
+        // JioHotstar has no public TV app link; its Android TV app's package is in.startv.hotstar.
+        // If it isn't installed, the box ignores the request and the launch is reported as unconfirmed.
+        AppShortcut("jh", "JioHotstar", launchLinkForPackage("in.startv.hotstar"), expectedPackage = "hotstar", builtIn = true),
     )
 }

@@ -40,7 +40,7 @@ Clear data, then pair again.
 | Keyboard | Phone keyboard → TV text field (insert at cursor), Backspace, Clear, Send (Enter); Unicode incl. Indian scripts sent as typed; shows the TV field's label/text when reported |
 | Touchpad | Swipe → D-pad steps, tap → OK, hold → long OK; adjustable sensitivity |
 | Voice | Hold to talk: 16-bit PCM 8 kHz audio streamed to the box's voice search — shown only if the box enables the voice feature |
-| Apps | YouTube, Netflix, Prime Video via public app links; any app the box has reported on screen (e.g. Airtel Xstream Play) can be pinned and launched by package; launches are confirmed by watching the box's foreground app |
+| Apps | YouTube, Netflix, Prime Video via public app links; JioHotstar by its TV package (`in.startv.hotstar`); any app the box has reported on screen (e.g. Airtel Xstream Play) can be pinned and launched by package; launches are confirmed by watching the box's foreground app |
 | Devices | mDNS discovery, manual IP, connection test, pairing with progress/timeout/cancel, rename, forget, multiple boxes, automatic re-discovery when the box's IP changes |
 | Reliability | Bounded reconnect (5 tries, 1→15 s backoff with jitter), waits for Wi-Fi, reconnects on Wi-Fi change, 16 s keep-alive watchdog, pauses 30 s after the app goes to background, stops and asks to re-pair when the box refuses the phone or its key changes |
 
