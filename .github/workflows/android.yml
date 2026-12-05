@@ -1,0 +1,109 @@
+name: Solis Remote Android Build
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ "**" ]
+  pull_request:
+    branches: [ main ]
+
+concurrency:
+  group: android-build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-test:
+    name: Test, build debug + release APKs
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Validate Gradle Wrapper JAR
+        uses: gradle/actions/wrapper-validation@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools platforms;android-35 build-tools;35.0.0'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Unit + integration tests, debug APK, lint
+        run: |
+          chmod +x gradlew
+          set -o pipefail
+          ./gradlew :core:test :app:testDebugUnitTest :app:assembleDebug :app:lintDebug --stacktrace 2>&1 | tee gradle-build.log
+
+      - name: Build release APK (R8 minified)
+        env:
+          SOLIS_KEYSTORE_BASE64: ${{ secrets.SOLIS_KEYSTORE_BASE64 }}
+          SOLIS_KEYSTORE_PASSWORD: ${{ secrets.SOLIS_KEYSTORE_PASSWORD }}
+          SOLIS_KEY_ALIAS: ${{ secrets.SOLIS_KEY_ALIAS }}
+          SOLIS_KEY_PASSWORD: ${{ secrets.SOLIS_KEY_PASSWORD }}
+        run: |
+          set -o pipefail
+          if [ -n "$SOLIS_KEYSTORE_BASE64" ]; then
+            echo "$SOLIS_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/solis-release.jks"
+            export SOLIS_KEYSTORE_PATH="$RUNNER_TEMP/solis-release.jks"
+          fi
+          ./gradlew :app:assembleRelease --stacktrace 2>&1 | tee -a gradle-build.log
+          rm -f "$RUNNER_TEMP/solis-release.jks"
+
+      - name: Summary
+        if: always()
+        run: |
+          {
+            echo "## Solis Remote build"
+            echo '```'
+            ls -l app/build/outputs/apk/*/*.apk 2>/dev/null || echo "no APKs"
+            echo '```'
+            echo "### Tests"
+            echo '```'
+            for f in core/build/test-results/test/*.xml app/build/test-results/testDebugUnitTest/*.xml; do
+              [ -f "$f" ] && grep -o '<testsuite [^>]*' "$f" | sed -E 's/.*name="([^"]+)".*tests="([0-9]+)".*failures="([0-9]+)".*errors="([0-9]+)".*/\1 tests=\2 failures=\3 errors=\4/'
+            done
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          cat app/build/reports/lint-results.txt 2>/dev/null | tail -40 || true
+
+      - name: Upload test reports and logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: solis-remote-build-logs
+          path: |
+            gradle-build.log
+            core/build/reports/tests/
+            core/build/test-results/
+            app/build/reports/
+            app/build/test-results/
+          if-no-files-found: ignore
+          retention-days: 14
+
+      - name: Upload debug APK
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: solis-remote-debug-apk
+          path: app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Upload release APK
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: solis-remote-release-apk
+          path: app/build/outputs/apk/release/*.apk
+          if-no-files-found: error
+          retention-days: 90

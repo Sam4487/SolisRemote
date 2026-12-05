@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 108dp canvas, safe zone is the central 66dp. A remote body with a teal D-pad ring. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="#FF16191C"
+        android:pathData="M42,26 L66,26 A8,8 0 0 1 74,34 L74,82 A8,8 0 0 1 66,90 L42,90 A8,8 0 0 1 34,82 L34,34 A8,8 0 0 1 42,26 Z" />
+    <path android:strokeColor="#FF2DD4BF" android:strokeWidth="4" android:fillColor="#00000000"
+        android:pathData="M54,36 A12,12 0 1 1 53.99,36 Z" />
+    <path android:fillColor="#FF2DD4BF"
+        android:pathData="M54,43 A5,5 0 1 1 53.99,43 Z" />
+    <path android:fillColor="#FF5EEAD4"
+        android:pathData="M44,66 L64,66 L64,70 L44,70 Z M44,75 L64,75 L64,79 L44,79 Z" />
+</vector>
