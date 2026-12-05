@@ -53,6 +53,7 @@ class NsdDiscovery(context: Context, private val scope: CoroutineScope) {
         resolver = scope.launch {
             for (info in queue) {
                 val resolved = withTimeoutOrNull(6_000) { resolve(info) } ?: continue
+                @Suppress("DEPRECATION") // getHostAddresses() needs API 34; host is correct on 26–34.
                 val host = resolved.host ?: continue
                 if (host !is Inet4Address && host.isLinkLocalAddress) continue
                 val tv = DiscoveredTv(

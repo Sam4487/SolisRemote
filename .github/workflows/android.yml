@@ -16,6 +16,8 @@ jobs:
     name: Test, build debug + release APKs
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    permissions:
+      contents: write
 
     steps:
       - name: Checkout repository
@@ -107,3 +109,17 @@ jobs:
           path: app/build/outputs/apk/release/*.apk
           if-no-files-found: error
           retention-days: 90
+
+      - name: Publish APKs to the "latest-build" release
+        if: success() && github.event_name == 'push' && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p dist
+          cp app/build/outputs/apk/release/*.apk dist/SolisRemote-release.apk
+          cp app/build/outputs/apk/debug/*.apk dist/SolisRemote-debug.apk
+          ls -l dist
+          gh release delete latest-build --yes --cleanup-tag 2>/dev/null || true
+          gh release create latest-build dist/*.apk --prerelease --target "$GITHUB_SHA" \
+            --title "Solis Remote - latest build" \
+            --notes "Automated build of ${GITHUB_SHA::7}. Install SolisRemote-release.apk (smaller, optimized); SolisRemote-debug.apk is the unminified debug build. Both use the same signing key."

@@ -79,8 +79,11 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 private fun SolisRoot(main: MainViewModel, devices: DevicesViewModel, container: AppContainer) {
-    val initial = if (container.settings.settings.value.selectedDeviceId == null) Tab.Devices else Tab.Remote
-    var tab by rememberSaveable { mutableStateOf(initial) }
+    val firstSettings by container.settings.settings.collectAsStateWithLifecycle()
+    var tab by rememberSaveable {
+        // Open on Devices until a box has been paired.
+        mutableStateOf(if (firstSettings.selectedDeviceId == null) Tab.Devices else Tab.Remote)
+    }
     val snackbar = remember { SnackbarHostState() }
     LaunchedEffect(Unit) {
         main.messages.collect {
