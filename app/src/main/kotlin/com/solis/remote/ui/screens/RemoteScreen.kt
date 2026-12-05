@@ -139,9 +139,10 @@ fun RemoteScreen(vm: MainViewModel, onNavigate: (Tab) -> Unit) {
                     keypad(half)
                 }
             } else {
+                val stacked = maxWidth.coerceAtMost(260.dp)
                 Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    DPad(onKey = press, haptics = haptics, autoRepeat = repeat, size = maxWidth.coerceAtMost(260.dp))
-                    keypad(maxWidth.coerceAtMost(260.dp))
+                    DPad(onKey = press, haptics = haptics, autoRepeat = repeat, size = stacked)
+                    keypad(stacked)
                 }
             }
         }
