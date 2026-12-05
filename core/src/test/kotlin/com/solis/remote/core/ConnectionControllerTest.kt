@@ -224,6 +224,13 @@ class ConnectionControllerTest {
         assertEquals(1, h.links.size)
     }
 
+    @Test fun factoryFailureIsReportedNotThrown() = test {
+        val controller = ConnectionController(this, { _, _ -> error("Unknown device") })
+        controller.connect(ConnectTarget("gone", "192.168.1.9", 6466))
+        val failed = controller.await { it is ConnectionState.Failed } as ConnectionState.Failed
+        assertEquals("Unknown device", failed.reason)
+    }
+
     @Test fun commandsReachActiveLink() = test {
         val h = Harness(listOf(Step.Succeed), this)
         h.controller.connect(h.target)

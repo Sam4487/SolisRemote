@@ -100,6 +100,9 @@ class DevicesViewModel(private val c: AppContainer) : ViewModel() {
                 }
             } catch (e: RemoteException) {
                 _pairing.value = PairingUi.Failed(name, host, pairingHint(e))
+            } catch (e: Exception) {
+                if (e is kotlinx.coroutines.CancellationException) throw e
+                _pairing.value = PairingUi.Failed(name, host, "Pairing failed: ${e.message ?: e.javaClass.simpleName}")
             }
         }
     }
@@ -140,6 +143,11 @@ class DevicesViewModel(private val c: AppContainer) : ViewModel() {
                 codeTimeout?.cancel()
                 closeSession()
                 _pairing.value = PairingUi.Failed(req.name, req.host, pairingHint(e))
+            } catch (e: Exception) {
+                if (e is kotlinx.coroutines.CancellationException) throw e
+                codeTimeout?.cancel()
+                closeSession()
+                _pairing.value = PairingUi.Failed(req.name, req.host, "Pairing failed: ${e.message ?: e.javaClass.simpleName}")
             }
         }
     }

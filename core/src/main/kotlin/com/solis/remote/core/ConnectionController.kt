@@ -173,7 +173,12 @@ class ConnectionController(
                 continue
             }
             _state.value = ConnectionState.Connecting(t.deviceId, failed + 1, policy.maxAttempts)
-            val link = factory.create(t, scope)
+            val link = try {
+                factory.create(t, scope)
+            } catch (e: Exception) {
+                _state.value = ConnectionState.Failed(t.deviceId, e.message ?: "Could not prepare the connection")
+                return
+            }
             try {
                 link.connect()
                 refused = 0

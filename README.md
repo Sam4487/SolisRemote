@@ -92,7 +92,7 @@ app/    Android
 
 ## Tests
 
-`core` has 62 JVM tests, including real TLS with mutual authentication against a simulated set-top box
+`core` has 63 JVM tests (plus 2 app unit tests), including real TLS with mutual authentication against a simulated set-top box
 (`MockTv`): full pairing, wrong/rejected codes, timeouts, cancellation, unauthorized phone, changed box key,
 key press/release, text, app links, voice, keep-alive loss, dropped connections and reconnection. Message bytes are
 checked against output of the official protobuf runtime for the protocol's `.proto` files, and the pairing secret

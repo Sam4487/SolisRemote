@@ -2,6 +2,7 @@ package com.solis.remote
 
 import android.app.Application
 import android.os.Build
+import android.util.Log
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.ProcessLifecycleOwner
@@ -21,6 +22,7 @@ import com.solis.remote.data.KeystoreKey
 import com.solis.remote.data.SettingsRepository
 import com.solis.remote.net.NetworkMonitor
 import com.solis.remote.net.NsdDiscovery
+import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -55,7 +57,11 @@ class SolisApp : Application() {
 
 /** Single owner of long-lived objects. Everything here is confined to the main thread. */
 class AppContainer(private val app: Application) {
-    val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    /** A failure in one background task must never crash the remote. Messages carry no secrets. */
+    val scope = CoroutineScope(
+        SupervisorJob() + Dispatchers.Main.immediate +
+            CoroutineExceptionHandler { _, e -> Log.w("SolisRemote", "Background task failed: ${e.javaClass.simpleName}") },
+    )
     val credentials = CredentialStore(SecretBox { KeystoreKey.get() }, FileBlobStore(app))
     val devices = DeviceRepository(credentials, scope)
     val settings = SettingsRepository(app)
