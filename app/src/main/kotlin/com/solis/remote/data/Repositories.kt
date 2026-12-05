@@ -1,6 +1,8 @@
 package com.solis.remote.data
 
 import android.content.Context
+import com.solis.remote.core.ChannelConfirmKey
+import com.solis.remote.core.ChannelSettings
 import com.solis.remote.core.CredentialStore
 import com.solis.remote.core.DeviceRecord
 import kotlinx.coroutines.CompletableDeferred
@@ -60,7 +62,12 @@ data class Settings(
     val keyRepeat: Boolean = true,
     val touchpadSensitivity: Float = 1f,
     val keepScreenOn: Boolean = false,
-)
+    val channelAutoSubmitMs: Long = 2_000,
+    val channelConfirmKey: ChannelConfirmKey = ChannelConfirmKey.ENTER,
+    val channelSendImmediately: Boolean = false,
+) {
+    fun channel() = ChannelSettings(channelAutoSubmitMs, channelConfirmKey, channelSendImmediately)
+}
 
 /** Non-sensitive preferences. */
 class SettingsRepository(context: Context) {
@@ -74,6 +81,10 @@ class SettingsRepository(context: Context) {
         keyRepeat = prefs.getBoolean("keyRepeat", true),
         touchpadSensitivity = prefs.getFloat("touchSensitivity", 1f),
         keepScreenOn = prefs.getBoolean("keepScreenOn", false),
+        channelAutoSubmitMs = prefs.getLong("chAutoMs", 2_000),
+        channelConfirmKey = runCatching { ChannelConfirmKey.valueOf(prefs.getString("chConfirm", null)!!) }
+            .getOrDefault(ChannelConfirmKey.ENTER),
+        channelSendImmediately = prefs.getBoolean("chImmediate", false),
     )
 
     fun update(transform: (Settings) -> Settings) {
@@ -85,6 +96,9 @@ class SettingsRepository(context: Context) {
             .putBoolean("keyRepeat", s.keyRepeat)
             .putFloat("touchSensitivity", s.touchpadSensitivity)
             .putBoolean("keepScreenOn", s.keepScreenOn)
+            .putLong("chAutoMs", s.channelAutoSubmitMs)
+            .putString("chConfirm", s.channelConfirmKey.name)
+            .putBoolean("chImmediate", s.channelSendImmediately)
             .apply()
     }
 }

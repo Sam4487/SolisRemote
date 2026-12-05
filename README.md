@@ -35,6 +35,7 @@ Clear data, then pair again.
 |---|---|
 | Navigation | Up/Down/Left/Right (auto-repeat while held), OK, Back, Home, Menu; long press (START_LONG/END_LONG) on OK, Back, Home, Menu and other keys |
 | Playback | Play, Pause, Play/Pause, Rewind, Fast forward, Stop |
+| Channel keypad | 0–9 pad beside the D-pad: number display, Backspace, Clear, Enter; digits sent as KEYCODE_0–9 (one SHORT press each = key-down + key-up on the box) then Enter/OK/nothing (configurable); optional auto-send after 1.5–3 s; optional send-as-pressed mode; keeps the number if the connection fails |
 | Volume / channel | Volume up/down (repeat), Mute, Channel up/down (repeat); live volume level when the box reports it |
 | Other keys | Power, Input, Settings, Guide, Info, Search, Subtitles, Live TV |
 | Keyboard | Phone keyboard → TV text field (insert at cursor), Backspace, Clear, Send (Enter); Unicode incl. Indian scripts sent as typed; shows the TV field's label/text when reported |
@@ -51,6 +52,7 @@ Clear data, then pair again.
 - **Power on from deep standby**: the remote service must be running on the box. If the box is in deep standby with
   Wi-Fi off, nothing on the network can wake it — use the original remote or HDMI-CEC.
 - **Input switching**: `Input` sends KEYCODE_TV_INPUT; a set-top box usually has no inputs to switch, so it may do nothing.
+- **Channel numbers**: the box never reports the current channel, so Solis can confirm the digits reached the box but not that the channel changed. If the Airtel screen ignores digits or Enter, change the keypad options in Settings.
 - **Channel keys / Guide / Live TV** do what the box's current app maps them to; some apps ignore them.
 - **Text input** needs a focused text field on the TV. Whether Indian-language characters display depends on the app on the TV.
 - **Voice** depends on the box enabling the voice feature and its voice assistant accepting 8 kHz audio.
@@ -92,7 +94,7 @@ app/    Android
 
 ## Tests
 
-`core` has 63 JVM tests (plus 2 app unit tests), including real TLS with mutual authentication against a simulated set-top box
+`core` has 76 JVM tests (plus 4 app unit tests), including real TLS with mutual authentication against a simulated set-top box
 (`MockTv`): full pairing, wrong/rejected codes, timeouts, cancellation, unauthorized phone, changed box key,
 key press/release, text, app links, voice, keep-alive loss, dropped connections and reconnection. Message bytes are
 checked against output of the official protobuf runtime for the protocol's `.proto` files, and the pairing secret
@@ -107,6 +109,7 @@ against the reference Python implementation.
 - [ ] Play/Pause, Play, Pause, Stop, Rewind, Fast forward in YouTube and Airtel Xstream Play
 - [ ] Volume up/down/mute (with TV via CEC or box volume), volume bar updates
 - [ ] Channel up/down and Guide in Airtel live TV
+- [ ] Number pad: type a 3-digit channel in Airtel live TV, try Enter / OK / None and auto-send; note which works
 - [ ] Power: puts box/TV in standby; note whether it wakes again over Wi-Fi
 - [ ] Keyboard: English and Tamil/Hindi text in YouTube search; Backspace; Send
 - [ ] Touchpad swipes and tap; sensitivity slider

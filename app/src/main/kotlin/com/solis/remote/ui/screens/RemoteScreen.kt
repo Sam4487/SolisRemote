@@ -12,6 +12,7 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -42,6 +43,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -53,6 +55,7 @@ import com.solis.remote.core.RemoteKey
 import com.solis.remote.ui.MainViewModel
 import com.solis.remote.ui.components.Banner
 import com.solis.remote.ui.components.CaptionedKey
+import com.solis.remote.ui.components.ChannelKeypad
 import com.solis.remote.ui.components.ChipButton
 import com.solis.remote.ui.components.DPad
 import com.solis.remote.ui.components.KeyIcon
@@ -109,8 +112,46 @@ fun RemoteScreen(vm: MainViewModel, onNavigate: (Tab) -> Unit) {
             CaptionedKey(SolisIcons.Settings, "Settings", { press(RemoteKey.SETTINGS, it) }, haptics, size = 52.dp)
         }
 
-        Box(Modifier.fillMaxWidth().padding(vertical = 6.dp), contentAlignment = Alignment.Center) {
-            DPad(onKey = press, haptics = haptics, autoRepeat = repeat)
+        val channelDigits by vm.channel.digits.collectAsStateWithLifecycle()
+        val channelStatus by vm.channelStatus.collectAsStateWithLifecycle()
+        // D-pad on the left, channel keypad on the right; stacked only on very narrow screens.
+        BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp)) {
+            val keypad = @Composable { w: Dp ->
+                ChannelKeypad(
+                    digits = channelDigits,
+                    onDigit = vm::channelDigit,
+                    onBackspace = vm::channelBackspace,
+                    onClear = vm::channelClear,
+                    onEnter = vm::channelEnter,
+                    haptics = haptics,
+                    width = w,
+                )
+            }
+            if (maxWidth >= 320.dp) {
+                val gap = 10.dp
+                val half = ((maxWidth - gap) / 2).coerceAtMost(210.dp)
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    DPad(onKey = press, haptics = haptics, autoRepeat = repeat, size = half)
+                    keypad(half)
+                }
+            } else {
+                Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    DPad(onKey = press, haptics = haptics, autoRepeat = repeat, size = maxWidth.coerceAtMost(260.dp))
+                    keypad(maxWidth.coerceAtMost(260.dp))
+                }
+            }
+        }
+        channelStatus?.let {
+            Text(
+                it,
+                style = MaterialTheme.typography.bodySmall,
+                color = SolisColors.TextDim,
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 2.dp),
+            )
         }
 
         Row(

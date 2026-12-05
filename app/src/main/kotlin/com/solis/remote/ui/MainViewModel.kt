@@ -5,10 +5,13 @@ import androidx.lifecycle.viewModelScope
 import com.solis.remote.AppContainer
 import com.solis.remote.core.AppLinks
 import com.solis.remote.core.AppShortcut
+import com.solis.remote.core.ChannelInput
+import com.solis.remote.core.ChannelResult
 import com.solis.remote.core.ConnectionState
 import com.solis.remote.core.DeviceRecord
 import com.solis.remote.core.Features
 import com.solis.remote.core.KeyDirection
+import com.solis.remote.core.KeySink
 import com.solis.remote.core.RemoteKey
 import com.solis.remote.core.RemoteLink
 import com.solis.remote.core.RemoteState
@@ -210,6 +213,58 @@ class MainViewModel(private val c: AppContainer) : ViewModel() {
         voiceHeld.set(false)
     }
 
+    // ---- channel keypad ----
+
+    private val _channelStatus = MutableStateFlow<String?>(null)
+    /** What happened to the last channel number, in plain words. */
+    val channelStatus: StateFlow<String?> = _channelStatus.asStateFlow()
+
+    val channel = ChannelInput(
+        scope = viewModelScope,
+        sink = { c.controller.link.value?.let { link -> KeySink { code, dir -> link.sendKey(code, dir) } } },
+        settings = { settings.value.channel() },
+        onResult = ::onChannelResult,
+    )
+
+    fun channelDigit(d: Char) {
+        _channelStatus.value = null
+        channel.press(d)
+    }
+
+    fun channelBackspace() = channel.backspace()
+
+    fun channelClear() {
+        channel.clear()
+        _channelStatus.value = null
+    }
+
+    fun channelEnter() {
+        if (channel.submit() == null) {
+            // Nothing typed: behave like a plain Enter key.
+            key(settings.value.channelConfirmKey.key ?: return)
+        }
+    }
+
+    private fun onChannelResult(result: ChannelResult) {
+        _channelStatus.value = when (result) {
+            is ChannelResult.Delivered -> {
+                val app = remote.value.currentApp
+                // The protocol reports the foreground app but never the channel.
+                if (app != null && !looksLikeLiveTv(app)) {
+                    "Sent ${result.number}. The box is showing ${appTitle(app)}, which may ignore number keys."
+                } else {
+                    "Sent ${result.number} to the box. Check the TV: the box doesn't report channel changes."
+                }
+            }
+            is ChannelResult.Partial ->
+                "Connection dropped: only ${result.sentDigits} of ${result.number.length} digits of ${result.number} reached the box. Press Enter to send again."
+            is ChannelResult.NotConnected -> {
+                notConnected()
+                "Not sent: ${result.number} is kept. Press Enter once connected."
+            }
+        }
+    }
+
     // ---- settings ----
 
     fun updateSettings(transform: (Settings) -> Settings) = c.settings.update(transform)
@@ -220,6 +275,10 @@ class MainViewModel(private val c: AppContainer) : ViewModel() {
             "airtel" to "Airtel", "hotstar" to "Hotstar", "sonyliv" to "SonyLIV", "zee5" to "ZEE5",
             "jio" to "JioCinema", "spotify" to "Spotify", "settings" to "Settings",
         )
+
+        /** Live-TV style apps where number keys normally tune channels. */
+        fun looksLikeLiveTv(pkg: String): Boolean =
+            listOf("airtel", "xstream", "livetv", "tv.input", "tvlauncher", "dth").any { pkg.contains(it, ignoreCase = true) }
 
         /** Readable name from a package name, without any network lookup. */
         fun appTitle(pkg: String): String {

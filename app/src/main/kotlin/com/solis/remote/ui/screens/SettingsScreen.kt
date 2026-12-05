@@ -31,10 +31,12 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.solis.remote.AppContainer
 import com.solis.remote.BuildConfig
+import com.solis.remote.core.ChannelConfirmKey
 import com.solis.remote.core.ConnectionState
 import com.solis.remote.core.Features
 import com.solis.remote.core.KeyPin
 import com.solis.remote.ui.MainViewModel
+import com.solis.remote.ui.components.ChipButton
 import com.solis.remote.ui.components.ScreenTitle
 import com.solis.remote.ui.components.SectionLabel
 import com.solis.remote.ui.components.SolisCard
@@ -70,6 +72,32 @@ fun SettingsScreen(vm: MainViewModel, container: AppContainer) {
                 valueRange = 0.5f..2.0f,
                 steps = 14,
                 colors = SliderDefaults.colors(thumbColor = SolisColors.Teal, activeTrackColor = SolisColors.Teal),
+            )
+        }
+
+        SectionLabel("Channel keypad", Modifier.padding(horizontal = 16.dp))
+        SolisCard(Modifier.padding(horizontal = 16.dp)) {
+            Text("Send automatically after", style = MaterialTheme.typography.bodyMedium)
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                for ((ms, label) in listOf(0L to "Off", 1_500L to "1.5 s", 2_000L to "2 s", 3_000L to "3 s")) {
+                    ChipButton(label, null, { vm.updateSettings { it.copy(channelAutoSubmitMs = ms) } }, accent = settings.channelAutoSubmitMs == ms)
+                }
+            }
+            Text("Key sent after the digits", style = MaterialTheme.typography.bodyMedium)
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                for (k in ChannelConfirmKey.entries) {
+                    ChipButton(if (k == ChannelConfirmKey.NONE) "None" else k.label, null,
+                        { vm.updateSettings { it.copy(channelConfirmKey = k) } }, accent = settings.channelConfirmKey == k)
+                }
+            }
+            Toggle("Send each digit as it is pressed (like the original remote)", settings.channelSendImmediately) { v ->
+                vm.updateSettings { it.copy(channelSendImmediately = v) }
+            }
+            Text(
+                "Digits are sent as KEYCODE_0–9 over the paired connection. Some Airtel screens tune on the digits alone; " +
+                    "if Enter opens something unexpected choose None, and if digits are ignored try sending each digit as pressed. " +
+                    "The box does not report the current channel, so check the TV to confirm.",
+                style = MaterialTheme.typography.bodySmall, color = SolisColors.TextDim,
             )
         }
 

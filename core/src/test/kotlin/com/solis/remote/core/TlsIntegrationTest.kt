@@ -169,6 +169,21 @@ class TlsIntegrationTest {
         assertFalse("commands after close are refused", remote.sendKey(19))
     }
 
+    @Test fun channelNumberReachesBoxAsDigitKeysThenEnter() = runBlocking {
+        tv.authorize(phone)
+        val remote = session()
+        remote.connect()
+        val accepted = ChannelKeys.send(KeySink { c, d -> remote.sendKey(c, d) }, "205", RemoteKey.ENTER)
+        assertEquals(4, accepted)
+        for (expected in listOf(9, 7, 12, 66)) {
+            val k = tv.awaitMessage(RemoteMessages.F_KEY_INJECT).message(10)!!
+            assertEquals(expected, k.int(1))
+            assertEquals(KeyDirection.SHORT.wire, k.int(2))
+        }
+        remote.close()
+        assertEquals("closed link refuses keys", 0, ChannelKeys.send(KeySink { c, d -> remote.sendKey(c, d) }, "1", null))
+    }
+
     @Test fun voiceSessionStreamsAudio() = runBlocking {
         tv.authorize(phone)
         val remote = session()

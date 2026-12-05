@@ -19,4 +19,16 @@ class AppLogicTest {
         assertEquals("YouTube · tv", MainViewModel.appTitle("com.google.android.youtube.tv"))
         assertEquals("Launcher", MainViewModel.appTitle("com.example.launcher"))
     }
+
+    @Test fun liveTvAppsAreRecognisedForChannelHints() {
+        assertTrue(MainViewModel.looksLikeLiveTv("com.airtel.xstream.home"))
+        assertFalse(MainViewModel.looksLikeLiveTv("com.netflix.ninja"))
+    }
+
+    @Test fun channelSettingsMapToCore() {
+        val s = com.solis.remote.data.Settings(channelAutoSubmitMs = 0, channelSendImmediately = true)
+        assertEquals(0L, s.channel().autoSubmitMs)
+        assertTrue(s.channel().sendImmediately)
+        assertEquals(com.solis.remote.core.ChannelConfirmKey.ENTER, s.channel().confirmKey)
+    }
 }
